@@ -1,0 +1,23 @@
+# Common disposable / temporary email domains.
+# One domain per line. Add your own as needed.
+mailinator.com
+guerrillamail.com
+guerrillamail.net
+10minutemail.com
+tempmail.com
+temp-mail.org
+throwawaymail.com
+yopmail.com
+sharklasers.com
+getnada.com
+dispostable.com
+trashmail.com
+maildrop.cc
+fakeinbox.com
+mintemail.com
+spamgourmet.com
+mytrashmail.com
+emailondeck.com
+mailnesia.com
+mohmal.com
+tempail.com

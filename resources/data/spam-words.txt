@@ -1,0 +1,125 @@
+# URL and markup indicators (substring)
+http://
+https://
+www.
+[url
+<a
+.com
+.net
+.org
+.info
+.biz
+.mobi
+.ru
+.cn
+.tk
+.mx
+.co.uk
+.com.co
+.net.co
+.com.ag
+.net.ag
+.com.mx
+.com.es
+.eu
+.in
+.ws
+.cc
+.nu
+.vg
+.fm
+.ag
+.am
+.asia
+.at
+.be
+.de
+.es
+.fr
+.it
+.jp
+.ch
+.me
+.us
+.ca
+.tv
+.tw
+.nl
+
+# Distinctive single spam terms (whole-word)
+viagra
+cialis
+levitra
+casino
+gambling
+poker
+porn
+pornography
+fuck
+sex
+erotic
+escort
+escorts
+dating
+seo
+ads
+url
+rank
+
+# Spam phrases (substring)
+click here
+buy now
+order now
+limited time
+act now
+work from home
+make money
+earn money
+free money
+free trial
+free gift
+free membership
+free hosting
+free preview
+free investment
+100% free
+100% satisfied
+money back
+fast cash
+extra cash
+extra income
+passive income
+payday loan
+payday loans
+consolidate debt
+get out of debt
+financial freedom
+risk-free
+satisfaction guaranteed
+special promotion
+increase sales
+increase traffic
+rank your website
+rank on google
+google ranking
+search engine
+seo services
+digital marketing
+marketing agency
+backlink service
+guest post service
+guest post
+replica watches
+rolex replica
+online casino
+casino bonus
+adult dating
+sexy girls
+webcam girls
+female body
+bitcoin investment
+crypto investment
+forex trading
+million dollars
+billion dollars
+cash bonus
