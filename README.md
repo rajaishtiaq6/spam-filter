@@ -428,7 +428,7 @@ lockouts; the newsletter and API requests have explicit toggles.
 
 ## Support
 
-- **Marketplace:** [shaqi/spam-filter](https://marketplace.botble.com/products/shaqi/spam-filter)
+- **Marketplace:** [shaqi/spam-filter](https://marketplace.botble.com/products/rajaishtiaq6/spam-filter)
 - **Author:** Ishtiaq Ahmed — [github.com/rajaishtiaq6](https://github.com/rajaishtiaq6)
 - **Issues:** open a ticket on the marketplace product page.
 
