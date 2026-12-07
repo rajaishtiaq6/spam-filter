@@ -132,6 +132,7 @@ class SpamFilterSettingRequest extends Request
             'spam_filter_cloudflare_bot_score' => ['nullable', 'integer', 'min:0', 'max:100'],
 
             'spam_filter_log_retention_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'spam_filter_log_payload' => [new OnOffRule],
         ];
 
         $rules['spam_filter_filter_all_forms'] = [new OnOffRule];
@@ -263,6 +264,7 @@ class SpamFilterSettingRequest extends Request
                 'spam_filter_dnsbl_cache_ttl',
             ],
             'logs' => [
+                'spam_filter_log_payload',
                 'spam_filter_log_retention_days',
             ],
             default => array_merge(

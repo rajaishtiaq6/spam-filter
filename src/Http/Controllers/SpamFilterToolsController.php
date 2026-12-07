@@ -7,8 +7,10 @@ use Botble\Base\Supports\Breadcrumb;
 use Botble\Setting\Facades\Setting;
 use Botble\Setting\Models\Setting as SettingModel;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Shaqi\SpamFilter\Support\SpamFilterHealth;
+use Shaqi\SpamFilter\Support\WordListSync;
 
 class SpamFilterToolsController extends BaseController
 {
@@ -25,6 +27,21 @@ class SpamFilterToolsController extends BaseController
         return view('plugins/spam-filter::tools', [
             'health' => $health->checks(),
         ]);
+    }
+
+    public function syncWords(): RedirectResponse
+    {
+        $count = WordListSync::sync();
+
+        if ($count === 0) {
+            return redirect()
+                ->route('spam-filter.tools.index')
+                ->with('error_msg', trans('plugins/spam-filter::spam-filter.tools.word_list_error'));
+        }
+
+        return redirect()
+            ->route('spam-filter.tools.index')
+            ->with('success_msg', trans('plugins/spam-filter::spam-filter.tools.word_list_success', ['count' => $count]));
     }
 
     public function export(Request $request): JsonResponse

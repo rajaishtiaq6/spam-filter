@@ -56,6 +56,25 @@ class ToolsTest extends TestCase
         $this->assertDatabaseMissing('settings', ['key' => 'not_a_spam_setting']);
     }
 
+    public function test_word_list_sync_button_merges_the_file_terms(): void
+    {
+        $this->setSettings([
+            'spam_filter_blocked_words' => "site-specific-term\nviagra",
+        ]);
+
+        $admin = $this->createAdmin();
+
+        $response = $this->actingAs($admin)->post(route('spam-filter.tools.sync-words'));
+
+        $response->assertRedirect(route('spam-filter.tools.index'));
+        $response->assertSessionHas('success_msg');
+
+        $list = (string) setting('spam_filter_blocked_words');
+
+        $this->assertStringContainsString('site-specific-term', $list);
+        $this->assertStringContainsString('reddit promotion', $list);
+    }
+
     public function test_import_rejects_invalid_json(): void
     {
         $admin = $this->createAdmin();

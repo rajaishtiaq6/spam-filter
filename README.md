@@ -1,6 +1,6 @@
 # Spam Filter for Botble CMS
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.1.0-blue.svg)
 ![Botble CMS](https://img.shields.io/badge/Botble%20CMS-7.5%2B-orange.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
@@ -13,7 +13,7 @@ Legitimate submissions pass through untouched.
 | --- | --- |
 | Plugin ID | `shaqi/spam-filter` |
 | Namespace | `Shaqi\SpamFilter\` |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Botble CMS | 7.5.0 or newer |
 | PHP | 8.3 or 8.4 |
 | Laravel | 12 or newer (as bundled with your Botble version; tested on 13) |
@@ -38,8 +38,11 @@ Legitimate submissions pass through untouched.
 - Silent drop for `web` forms and `api`/mobile POSTs, with a JSON success envelope.
 - Separate toggles for every registered form, the newsletter and API requests.
 - Admin logs with rule/form/dry-run filters, bulk Allow/Delete, CSV export and clear.
+- Optional log details: a **Details** action stores and shows a truncated snapshot of the
+  blocked submission, so false positives and lost leads can be reviewed.
 - Email, generic webhook and Slack alerts, plus spike alerts and a daily digest.
-- Tools page with JSON settings export/import and a configuration health check.
+- Tools page with word-list sync, JSON settings export/import and a configuration health
+  check.
 - No Node build step; assets ship in `public/`.
 
 ## Installation
@@ -63,10 +66,11 @@ Legitimate submissions pass through untouched.
 
    Or open **Admin → Plugins**, find **Spam Filter** and click **Activate**.
 
-3. Activation runs the plugin migrations, seeds the default settings (once) and copies
-   the default word list into the `spam_filter_blocked_words` setting. The editable
-   source is the project-root `spam-words.txt`; if that file is absent, the bundled copy
-   at `platform/plugins/spam-filter/resources/data/spam-words.txt` is used.
+3. Activation runs the plugin migrations, merges the default word list into the
+   `spam_filter_blocked_words` setting (new terms are added; saved site-specific terms
+   are kept) and seeds any missing default settings. The editable source is the
+   project-root `spam-words.txt`; if that file is absent, the bundled copy at
+   `platform/plugins/spam-filter/resources/data/spam-words.txt` is used.
 4. Confirm the plugin is active:
 
    ```bash
@@ -105,6 +109,11 @@ php artisan migrate
 php artisan optimize:clear
 ```
 
+Version 1.1.0 adds the `payload` column used by log details; run the migration on every
+site. If the column is missing, logs still work but submission details are not captured.
+After updating the word-list file on an already-active site, also run
+`php artisan spam-filter:sync-words` or use **Tools → Word list**.
+
 ## Admin Settings
 
 The plugin adds a **Spam Filter** section to **Admin → Settings**:
@@ -124,8 +133,8 @@ The plugin adds a **Spam Filter** section to **Admin → Settings**:
 | StopForumSpam | Optional IP/email reputation lookup. |
 | AbuseIPDB | Optional IP abuse-confidence lookup (API key required). |
 | DNS blocklists | Optional SpamCop/UCEPROTECT/PSBL/Spamhaus reverse-DNS checks. |
-| Logs | Log retention. |
-| Tools | Settings export/import and health checks. |
+| Logs | Log retention and optional submission details. |
+| Tools | Word-list sync, settings export/import and health checks. |
 
 The Spam Filter menu also appears in the admin sidebar with **Logs**, **Rule Tester**,
 **Settings** and **Tools**.
@@ -138,27 +147,28 @@ content rules reject a request before it consumes a rate-limit slot.
 | Rule | Default | Notes |
 | --- | --- | --- |
 | `ip_blocklist` | On | Empty list until you add IPs/CIDRs. |
-| `cloudflare` | Off | Only sees Cloudflare headers. |
+| `cloudflare` | On | Only sees Cloudflare headers; Tor and unknown countries on. |
 | `blocked_words` | On | Seeded from `spam-words.txt`. |
-| `disposable_email` | Off | Bundled domain list. |
-| `disallowed_scripts` | Cyrillic on | CJK, Arabic and Devanagari are off. |
-| `mixed_scripts` | Off | Flags fields mixing Latin and Cyrillic. |
+| `disposable_email` | On | Bundled domain list. |
+| `disallowed_scripts` | All on | Cyrillic, CJK, Arabic and Devanagari. |
+| `mixed_scripts` | On | Flags fields mixing Latin and Cyrillic. |
 | `regex` | On | No patterns until you add them. |
-| `url_limit` | On | Max 2 links by default. |
+| `url_limit` | On | Max 0 links by default (any link blocks). |
 | `link_heuristics` | On | Shorteners, IPs, punycode, TLDs, zero-width. |
 | `duplicate` | On | 10-minute window. |
 | `heuristics` | On | Caps, repeated characters, digit ratio, URL in name. |
-| `stop_forum_spam` | Off | Free non-commercial API. |
-| `abuseipdb` | Off | Free tier: 1,000 checks/day. |
-| `dnsbl` | Off | SpamCop enabled when the rule is turned on. |
-| `rate_limit` | On | 3 per form / 10 min, 10 global / hour. |
+| `stop_forum_spam` | On | Checks IP, email and name. |
+| `abuseipdb` | On | Needs a per-site API key; no key means no lookups. |
+| `dnsbl` | On | SpamCop, UCEPROTECT, PSBL and Spamhaus. |
+| `rate_limit` | On | 1 per form / 10 min, 10 global / hour. |
 
 ## How Blocking Works
 
 The middleware is appended to both the `web` and `api` middleware groups. It skips:
 
 - non-POST requests;
-- admin paths;
+- admin paths and Botble's admin/utility AJAX routes (`ajax/*`, including the slug
+  generator `slug.create`);
 - `api/*` when **Filter API requests** is off;
 - configured excluded paths and route names (member auth is excluded by default so a
   blocked login cannot lock users out);
@@ -176,7 +186,9 @@ On a match, the middleware returns:
 
 The real controller, model save, events and email sending never run. A row is written to
 `spam_filter_logs` (unless dry-run) with the rule, route, field, matched term, IP, user
-agent and timestamp. The message body is never stored.
+agent and timestamp. The message body is not stored by default; when **Store submission
+details** is enabled, a truncated snapshot of the submitted fields (up to 20 KB) is
+stored as well.
 
 ## Word List
 
@@ -186,6 +198,9 @@ match as substrings.
 
 - `php artisan spam-filter:sync-words` merges new terms into the saved setting.
 - `php artisan spam-filter:sync-words --replace` overwrites the saved setting.
+- **Admin → Spam Filter → Tools → Word list** runs the same merge with one click.
+- Activation also merges the file into the saved list, so updating the plugin adds new
+  terms without replacing site-specific ones.
 - The same list can be edited in **Settings → Spam Filter → Content rules**.
 
 The email field is scanned only before the `@`, so a `.com` entry cannot block a real
@@ -226,9 +241,11 @@ the **Alerts** page.
   API key is excluded unless **Include the AbuseIPDB API key** is checked.
 - **Import settings** — uploads a JSON file or accepts pasted JSON. Only
   `spam_filter_*` scalar keys are applied.
-- **Health check** — master switch, dry-run, word count, log table, alert channels,
-  AbuseIPDB key presence, Cloudflare IP trust, DNSBL latency, scheduler commands, last
-  block and cache store.
+- **Word list** — merges the terms from `spam-words.txt` (or the bundled data file) into
+  the saved blocked-word list. Existing site-specific terms are kept.
+- **Health check** — master switch, dry-run, word count and source file, log table, alert
+  channels, AbuseIPDB key presence, Cloudflare IP trust, DNSBL latency, scheduler
+  commands, last block and cache store.
 
 The same health checks are available from the CLI:
 
@@ -256,8 +273,8 @@ php artisan spam-filter:health
 
 ### Tests
 
-The plugin ships 53 PHPUnit tests (145 assertions) covering rules, middleware, settings,
-alerts, export/import and lifecycle cleanup.
+The plugin ships 62 PHPUnit tests (191 assertions) covering rules, middleware, settings,
+alerts, log details, export/import, word-list sync and lifecycle cleanup.
 
 The plugin namespace is normally registered by Botble at runtime from `plugin.json`,
 which is too late for PHPUnit's test discovery. The bundled
@@ -297,7 +314,9 @@ On Windows use `vendor\bin\pint.bat`.
   name.
 - **DNSBL** resolves the visitor IP through the configured blocklist zones.
 - **Cloudflare** headers are read; no extra data is sent.
-- Logs store path/route/field/term/IP/user agent/timestamp, not the message body.
+- Logs store path/route/field/term/IP/user agent/timestamp. If **Store submission
+  details** is enabled, a truncated snapshot of the submitted fields (up to 20 KB) is
+  stored as well — enable it only if your privacy policy allows.
 - API keys are stored in the `settings` table and excluded from exports by default.
 
 ## Troubleshooting
@@ -399,6 +418,7 @@ platform/plugins/spam-filter/
 ├── tests/
 ├── plugin.json
 ├── screenshot.png
+├── CHANGELOG.md
 └── README.md
 ```
 
@@ -414,6 +434,29 @@ General page with their `formTitle()`. Member auth is intentionally excluded to 
 lockouts; the newsletter and API requests have explicit toggles.
 
 ## Changelog
+
+### 1.1.0 — 2026-12-07
+
+- **Log details:** a Details action on each log row shows the blocked submission. The
+  new **Logs → Store submission details** toggle (off by default) captures a truncated
+  snapshot of the submitted fields (name, email, phone, content, custom fields) so false
+  positives and lost leads can be reviewed. The CSV export includes a Details column.
+- **Tools → Word list:** one-click sync/merge of `spam-words.txt` into the saved word
+  list, for sites that are already active and therefore do not rerun activation.
+- A health check row for the word-list source file (root or bundled data file).
+
+### 1.0.1 — 2026-12-07
+
+- Botble admin slug generation (`POST ajax/slug/create`, route `slug.create`) is no
+  longer intercepted; it used to receive the silent-drop JSON envelope instead of the
+  generated slug.
+- Activation now merges new terms from `spam-words.txt` into the saved word list
+  instead of only seeding when the setting was missing. Site-specific terms are kept.
+- Stricter default profile: all script checks, disposable email, mixed scripts, URL max
+  0, 1 submission per form per 10 minutes, Cloudflare, StopForumSpam, AbuseIPDB and all
+  four DNSBL zones enabled. The AbuseIPDB API key and **Trust CF-Connecting-IP** remain
+  per-site (the key is never shipped; trust defaults off for safety).
+- Added a marketing/SEO cold-outreach section to `spam-words.txt`.
 
 ### 1.0.0 — 2026-12-02
 

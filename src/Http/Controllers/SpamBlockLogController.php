@@ -30,6 +30,15 @@ class SpamBlockLogController extends BaseController
         return $table->renderTable();
     }
 
+    public function show(SpamBlockLog $log)
+    {
+        $this->pageTitle(trans('plugins/spam-filter::spam-filter.logs.details_title'));
+
+        return view('plugins/spam-filter::log-details', [
+            'log' => $log,
+        ]);
+    }
+
     public function clear(): BaseHttpResponse
     {
         SpamBlockLog::query()->delete();
@@ -68,6 +77,7 @@ class SpamBlockLogController extends BaseController
                 'Matched term',
                 'IP',
                 'User agent',
+                'Details',
                 'Blocked at',
             ]);
 
@@ -84,6 +94,7 @@ class SpamBlockLogController extends BaseController
                         $log->matched_term,
                         $log->ip,
                         $log->user_agent,
+                        $log->payload ? json_encode($log->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '',
                         $log->created_at?->toDateTimeString(),
                     ]);
                 }

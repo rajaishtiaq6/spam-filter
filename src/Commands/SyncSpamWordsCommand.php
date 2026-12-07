@@ -2,9 +2,8 @@
 
 namespace Shaqi\SpamFilter\Commands;
 
-use Botble\Setting\Facades\Setting;
 use Illuminate\Console\Command;
-use Shaqi\SpamFilter\Support\SpamWordList;
+use Shaqi\SpamFilter\Support\WordListSync;
 
 class SyncSpamWordsCommand extends Command
 {
@@ -14,26 +13,15 @@ class SyncSpamWordsCommand extends Command
 
     public function handle(): int
     {
-        $terms = SpamWordList::fromFile();
+        $count = WordListSync::sync((bool) $this->option('replace'));
 
-        if ($terms === []) {
+        if ($count === 0) {
             $this->error('No terms found. Check spam-words.txt or the bundled data file.');
 
             return self::FAILURE;
         }
 
-        $current = setting('spam_filter_blocked_words');
-        $existing = $current === null || $current === ''
-            ? []
-            : SpamWordList::normalize(preg_split('/\R/u', (string) $current) ?: []);
-
-        $merged = $this->option('replace')
-            ? $terms
-            : SpamWordList::normalize([...$existing, ...$terms]);
-
-        Setting::set('spam_filter_blocked_words', SpamWordList::toText($merged))->save();
-
-        $this->info(sprintf('Spam filter word list synced: %d terms.', count($merged)));
+        $this->info(sprintf('Spam filter word list synced: %d terms.', $count));
 
         return self::SUCCESS;
     }

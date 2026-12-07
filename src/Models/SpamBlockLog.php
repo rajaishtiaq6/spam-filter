@@ -18,12 +18,14 @@ class SpamBlockLog extends BaseModel
         'matched_term',
         'ip',
         'user_agent',
+        'payload',
     ];
 
     protected function casts(): array
     {
         return [
             'dry_run' => 'bool',
+            'payload' => 'array',
         ];
     }
 }

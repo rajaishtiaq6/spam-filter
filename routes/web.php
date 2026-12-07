@@ -50,6 +50,12 @@ AdminHelper::registerRoutes(function (): void {
                 'permission' => 'spam-filter.settings',
             ]);
 
+            Route::post('tools/sync-words', [
+                'as' => 'tools.sync-words',
+                'uses' => 'SpamFilterToolsController@syncWords',
+                'permission' => 'spam-filter.settings',
+            ]);
+
             Route::match(['get', 'post'], 'logs', [
                 'as' => 'logs.index',
                 'uses' => 'SpamBlockLogController@index',
@@ -67,6 +73,12 @@ AdminHelper::registerRoutes(function (): void {
                 'uses' => 'SpamBlockLogController@export',
                 'permission' => 'spam-filter.logs.index',
             ]);
+
+            Route::get('logs/{log}/details', [
+                'as' => 'logs.show',
+                'uses' => 'SpamBlockLogController@show',
+                'permission' => 'spam-filter.logs.index',
+            ])->wherePrimaryKey();
 
             Route::get('logs/{log}/allow', [
                 'as' => 'logs.allow',

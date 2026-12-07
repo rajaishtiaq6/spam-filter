@@ -79,16 +79,31 @@ class SpamFilterSettingForm extends SettingForm
 
     protected function buildContent(): static
     {
-        return $this
+        $this
             ->addOnOff('spam_filter_blocked_words_enabled', 'blocked_words_enabled', true)
-            ->addOnOff('spam_filter_dry_run_blocked_words_enabled', 'dry_run', false)
+            ->addOnOff('spam_filter_dry_run_blocked_words_enabled', 'dry_run', false);
+
+        if (
+            trim((string) setting('spam_filter_blocked_words')) === ''
+            && $this->defaultWords() === ''
+        ) {
+            $this->add('words_empty_notice', 'html', [
+                'html' => '<div class="alert alert-warning mb-3">'
+                    .e(trans('plugins/spam-filter::spam-filter.settings.words_empty_notice'))
+                    .' <a href="'.route('spam-filter.tools.index').'" class="alert-link">'
+                    .e(trans('plugins/spam-filter::spam-filter.settings.words_sync_link'))
+                    .'</a></div>',
+            ]);
+        }
+
+        return $this
             ->addTextarea('spam_filter_blocked_words', 'blocked_words', $this->defaultWords(), 14, 15000)
             ->addOnOff('spam_filter_block_cyrillic', 'block_cyrillic', true)
-            ->addOnOff('spam_filter_block_cjk', 'block_cjk', false)
-            ->addOnOff('spam_filter_block_arabic', 'block_arabic', false)
-            ->addOnOff('spam_filter_block_devanagari', 'block_devanagari', false)
+            ->addOnOff('spam_filter_block_cjk', 'block_cjk', true)
+            ->addOnOff('spam_filter_block_arabic', 'block_arabic', true)
+            ->addOnOff('spam_filter_block_devanagari', 'block_devanagari', true)
             ->addOnOff('spam_filter_dry_run_disallowed_scripts_enabled', 'dry_run', false)
-            ->addOnOff('spam_filter_block_mixed_scripts', 'block_mixed_scripts', false)
+            ->addOnOff('spam_filter_block_mixed_scripts', 'block_mixed_scripts', true)
             ->addOnOff('spam_filter_dry_run_mixed_scripts_enabled', 'dry_run', false);
     }
 
@@ -97,11 +112,11 @@ class SpamFilterSettingForm extends SettingForm
         return $this
             ->addOnOff('spam_filter_url_limit_enabled', 'url_limit_enabled', true)
             ->addOnOff('spam_filter_dry_run_url_limit_enabled', 'dry_run', false)
-            ->addNumber('spam_filter_url_limit_max', 'url_limit_max', 2, 0, 100)
+            ->addNumber('spam_filter_url_limit_max', 'url_limit_max', 0, 0, 100)
             ->addOnOff('spam_filter_duplicate_enabled', 'duplicate_enabled', true)
             ->addOnOff('spam_filter_dry_run_duplicate_enabled', 'dry_run', false)
             ->addNumber('spam_filter_duplicate_window', 'duplicate_window', 10, 1, 1440)
-            ->addOnOff('spam_filter_block_disposable_emails', 'block_disposable_emails', false)
+            ->addOnOff('spam_filter_block_disposable_emails', 'block_disposable_emails', true)
             ->addOnOff('spam_filter_dry_run_disposable_email_enabled', 'dry_run', false)
             ->addOnOff('spam_filter_heuristics_enabled', 'heuristics_enabled', true)
             ->addOnOff('spam_filter_dry_run_heuristics_enabled', 'dry_run', false)
@@ -131,7 +146,7 @@ class SpamFilterSettingForm extends SettingForm
         return $this
             ->addOnOff('spam_filter_rate_limit_enabled', 'rate_limit_enabled', true)
             ->addOnOff('spam_filter_dry_run_rate_limit_enabled', 'dry_run', false)
-            ->addNumber('spam_filter_rate_per_form_max', 'rate_per_form_max', 3, 1, 1000)
+            ->addNumber('spam_filter_rate_per_form_max', 'rate_per_form_max', 1, 1, 1000)
             ->addNumber('spam_filter_rate_per_form_window', 'rate_per_form_window', 10, 1, 1440)
             ->addNumber('spam_filter_rate_global_max', 'rate_global_max', 10, 1, 10000)
             ->addNumber('spam_filter_rate_global_window', 'rate_global_window', 60, 1, 1440)
@@ -168,12 +183,12 @@ class SpamFilterSettingForm extends SettingForm
     protected function buildCloudflare(): static
     {
         return $this
-            ->addOnOff('spam_filter_cloudflare_enabled', 'cloudflare_enabled', false)
+            ->addOnOff('spam_filter_cloudflare_enabled', 'cloudflare_enabled', true)
             ->addOnOff('spam_filter_dry_run_cloudflare_enabled', 'dry_run', false)
             ->addOnOff('spam_filter_trust_cloudflare_ip', 'trust_cloudflare_ip', false)
             ->addTextarea('spam_filter_cloudflare_blocked_countries', 'cloudflare_blocked_countries', '', 4, 1000)
-            ->addOnOff('spam_filter_cloudflare_block_tor', 'cloudflare_block_tor', false)
-            ->addOnOff('spam_filter_cloudflare_block_unknown_country', 'cloudflare_block_unknown_country', false)
+            ->addOnOff('spam_filter_cloudflare_block_tor', 'cloudflare_block_tor', true)
+            ->addOnOff('spam_filter_cloudflare_block_unknown_country', 'cloudflare_block_unknown_country', true)
             ->addNumber('spam_filter_cloudflare_threat_score', 'cloudflare_threat_score', 0, 0, 100)
             ->addNumber('spam_filter_cloudflare_bot_score', 'cloudflare_bot_score', 0, 0, 100);
     }
@@ -194,10 +209,10 @@ class SpamFilterSettingForm extends SettingForm
     protected function buildStopForumSpam(): static
     {
         return $this
-            ->addOnOff('spam_filter_stop_forum_spam_enabled', 'stop_forum_spam_enabled', false)
+            ->addOnOff('spam_filter_stop_forum_spam_enabled', 'stop_forum_spam_enabled', true)
             ->addOnOff('spam_filter_dry_run_stop_forum_spam_enabled', 'dry_run', false)
             ->addOnOff('spam_filter_stop_forum_spam_check_email', 'stop_forum_spam_check_email', true)
-            ->addOnOff('spam_filter_stop_forum_spam_check_username', 'stop_forum_spam_check_username', false)
+            ->addOnOff('spam_filter_stop_forum_spam_check_username', 'stop_forum_spam_check_username', true)
             ->addOnOff('spam_filter_stop_forum_spam_fail_open', 'stop_forum_spam_fail_open', true)
             ->addNumber('spam_filter_stop_forum_spam_cache_ttl', 'stop_forum_spam_cache_ttl', 1440, 1, 10080);
     }
@@ -205,7 +220,7 @@ class SpamFilterSettingForm extends SettingForm
     protected function buildAbuseIpdb(): static
     {
         return $this
-            ->addOnOff('spam_filter_abuseipdb_enabled', 'abuseipdb_enabled', false)
+            ->addOnOff('spam_filter_abuseipdb_enabled', 'abuseipdb_enabled', true)
             ->addOnOff('spam_filter_dry_run_abuseipdb_enabled', 'dry_run', false)
             ->addText('spam_filter_abuseipdb_api_key', 'abuseipdb_api_key', '', 200)
             ->addNumber('spam_filter_abuseipdb_threshold', 'abuseipdb_threshold', 75, 0, 100)
@@ -217,18 +232,20 @@ class SpamFilterSettingForm extends SettingForm
     protected function buildDnsbl(): static
     {
         return $this
-            ->addOnOff('spam_filter_dnsbl_enabled', 'dnsbl_enabled', false)
+            ->addOnOff('spam_filter_dnsbl_enabled', 'dnsbl_enabled', true)
             ->addOnOff('spam_filter_dry_run_dnsbl_enabled', 'dry_run', false)
             ->addOnOff('spam_filter_dnsbl_spamcop', 'dnsbl_spamcop', true)
-            ->addOnOff('spam_filter_dnsbl_uceprotect', 'dnsbl_uceprotect', false)
-            ->addOnOff('spam_filter_dnsbl_psbl', 'dnsbl_psbl', false)
-            ->addOnOff('spam_filter_dnsbl_spamhaus', 'dnsbl_spamhaus', false)
+            ->addOnOff('spam_filter_dnsbl_uceprotect', 'dnsbl_uceprotect', true)
+            ->addOnOff('spam_filter_dnsbl_psbl', 'dnsbl_psbl', true)
+            ->addOnOff('spam_filter_dnsbl_spamhaus', 'dnsbl_spamhaus', true)
             ->addNumber('spam_filter_dnsbl_cache_ttl', 'dnsbl_cache_ttl', 360, 1, 10080);
     }
 
     protected function buildLogs(): static
     {
-        return $this->addNumber('spam_filter_log_retention_days', 'log_retention_days', 30, 0, 3650);
+        return $this
+            ->addOnOff('spam_filter_log_payload', 'log_payload', false)
+            ->addNumber('spam_filter_log_retention_days', 'log_retention_days', 30, 0, 3650);
     }
 
     protected function addSubHeading(string $titleKey, string $descriptionKey): static

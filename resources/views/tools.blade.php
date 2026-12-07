@@ -1,6 +1,24 @@
 @extends(BaseHelper::getAdminMasterLayoutTemplate())
 
 @section('content')
+    @if (session('success_msg'))
+        <div class="alert alert-success">{{ session('success_msg') }}</div>
+    @endif
+
+    @if (session('error_msg'))
+        <div class="alert alert-danger">{{ session('error_msg') }}</div>
+    @endif
+
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="row g-3">
         <div class="col-lg-6">
             <x-core::card class="h-100">
@@ -38,24 +56,6 @@
                 <x-core::card.body>
                     <p class="text-muted">{{ trans('plugins/spam-filter::spam-filter.tools.import_description') }}</p>
 
-                    @if (session('success_msg'))
-                        <div class="alert alert-success">{{ session('success_msg') }}</div>
-                    @endif
-
-                    @if (session('error_msg'))
-                        <div class="alert alert-danger">{{ session('error_msg') }}</div>
-                    @endif
-
-                    @if ($errors->any())
-                        <div class="alert alert-danger">
-                            <ul class="mb-0">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-
                     <form method="POST" action="{{ route('spam-filter.tools.import') }}" enctype="multipart/form-data">
                         @csrf
 
@@ -76,6 +76,27 @@
                         <button type="submit" class="btn btn-primary">
                             <i class="ti ti-upload"></i>
                             {{ trans('plugins/spam-filter::spam-filter.tools.import') }}
+                        </button>
+                    </form>
+                </x-core::card.body>
+            </x-core::card>
+        </div>
+
+        <div class="col-12">
+            <x-core::card>
+                <x-core::card.header>
+                    <x-core::card.title>{{ trans('plugins/spam-filter::spam-filter.tools.word_list_title') }}</x-core::card.title>
+                </x-core::card.header>
+
+                <x-core::card.body>
+                    <p class="text-muted">{{ trans('plugins/spam-filter::spam-filter.tools.word_list_description') }}</p>
+
+                    <form method="POST" action="{{ route('spam-filter.tools.sync-words') }}">
+                        @csrf
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ti ti-refresh"></i>
+                            {{ trans('plugins/spam-filter::spam-filter.tools.word_list_button') }}
                         </button>
                     </form>
                 </x-core::card.body>

@@ -10,6 +10,7 @@ class SpamFilterBootTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('spam_filter_logs'));
         $this->assertTrue(Schema::hasColumn('spam_filter_logs', 'dry_run'));
+        $this->assertTrue(Schema::hasColumn('spam_filter_logs', 'payload'));
     }
 
     public function test_plugin_provider_and_configuration_are_loaded(): void

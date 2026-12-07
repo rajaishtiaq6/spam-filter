@@ -56,12 +56,18 @@ return [
 
     // Member authentication and account writes are not public spam surfaces.
     // Silently dropping a login or password reset would lock users out.
+    // slug.create is Botble's admin slug generator (POST ajax/slug/create); it
+    // must return the slug string, not the silent-drop JSON envelope.
     'excluded_route_names' => [
         'public.member.*',
         'facebook-data-deletion-request-callback',
+        'slug.create',
     ],
 
+    // Botble admin/utility AJAX routes (slug generation, menu, location, member,
+    // shortcode UI) do not use the admin URL prefix, so exclude them explicitly.
     'excluded_paths' => [
+        'ajax/*',
         '_debugbar/*',
         'telescope/*',
         'horizon/*',
@@ -117,9 +123,9 @@ return [
 
     'scripts' => [
         'cyrillic' => true,
-        'cjk' => false,
-        'arabic' => false,
-        'devanagari' => false,
+        'cjk' => true,
+        'arabic' => true,
+        'devanagari' => true,
     ],
 
     // IP/domain/term exceptions. Whitelisted terms are masked out of scanned
@@ -140,7 +146,7 @@ return [
 
     'url_limit' => [
         'enabled' => true,
-        'max' => 2,
+        'max' => 0,
     ],
 
     'duplicate' => [
@@ -149,7 +155,7 @@ return [
     ],
 
     'disposable_email' => [
-        'enabled' => false,
+        'enabled' => true,
     ],
 
     'heuristics' => [
@@ -251,23 +257,25 @@ return [
         ],
     ],
 
-    // Free non-commercial API (20,000 queries/day). Disabled by default; the
-    // rule caches results so repeat submissions do not hit the API.
+    // Free non-commercial API (20,000 queries/day). Enabled by default and
+    // checks IP, email and name; the rule caches results so repeat submissions
+    // do not hit the API.
     'stop_forum_spam' => [
-        'enabled' => false,
+        'enabled' => true,
         'check_email' => true,
-        'check_username' => false,
+        'check_username' => true,
         'fail_open' => true,
         'cache_ttl_minutes' => 1440,
         'timeout' => 3,
         'api_url' => 'https://api.stopforumspam.com/api',
     ],
 
-    // Free tier: 1,000 checks/day. Only the visitor IP is sent, never the
-    // message. Null scores (API failure) are cached too so repeated failures
-    // do not burn through the daily quota.
+    // Free tier: 1,000 checks/day. Enabled by default but inert until an API
+    // key is saved. Only the visitor IP is sent, never the message. Null
+    // scores (API failure) are cached too so repeated failures do not burn
+    // through the daily quota.
     'abuseipdb' => [
-        'enabled' => false,
+        'enabled' => true,
         'threshold' => 75,
         'max_age_days' => 90,
         'cache_ttl_minutes' => 1440,
@@ -276,25 +284,29 @@ return [
         'api_url' => 'https://api.abuseipdb.com/api/v2/check',
     ],
 
-    // Free DNS-based blocklists. DNS failures are treated as "not listed".
+    // Free DNS-based blocklists. All four zones are on by default; SpamCop is
+    // the safest if latency or false positives appear. DNS failures are treated
+    // as "not listed".
     'dnsbl' => [
-        'enabled' => false,
+        'enabled' => true,
         'zones' => [
             'spamcop' => 'bl.spamcop.net',
             'uceprotect' => 'dnsbl-1.uceprotect.net',
             'psbl' => 'psbl.surriel.com',
             'spamhaus' => 'zen.spamhaus.org',
         ],
-        'enabled_zones' => ['spamcop'],
+        'enabled_zones' => ['spamcop', 'uceprotect', 'psbl', 'spamhaus'],
         'cache_ttl_minutes' => 360,
     ],
 
     // Only active behind Cloudflare; non-Cloudflare requests have no headers.
+    // trust_ip_header stays off by default: trusting CF-Connecting-IP on an
+    // origin that is directly reachable would allow IP spoofing.
     'cloudflare' => [
-        'enabled' => false,
+        'enabled' => true,
         'blocked_countries' => [],
-        'block_tor' => false,
-        'block_unknown_country' => false,
+        'block_tor' => true,
+        'block_unknown_country' => true,
         'threat_score' => 0,
         'bot_score' => 0,
         'trust_ip_header' => false,
@@ -302,11 +314,11 @@ return [
 
     'log_retention_days' => 30,
 
-    // Per IP, per form: 3 submissions / 10 minutes. Per IP across all forms:
+    // Per IP, per form: 1 submission / 10 minutes. Per IP across all forms:
     // 10 submissions / 1 hour. Counters use the application cache store.
     'rate_limit' => [
         'enabled' => true,
-        'per_form_max' => 3,
+        'per_form_max' => 1,
         'per_form_window_minutes' => 10,
         'global_max' => 10,
         'global_window_minutes' => 60,

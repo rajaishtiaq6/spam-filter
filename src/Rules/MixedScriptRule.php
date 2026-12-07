@@ -20,7 +20,7 @@ class MixedScriptRule implements SpamRule
 
     public function match(Request $request): ?SpamMatch
     {
-        if (! Options::bool('spam_filter_block_mixed_scripts', false)) {
+        if (! Options::bool('spam_filter_block_mixed_scripts', true)) {
             return null;
         }
 

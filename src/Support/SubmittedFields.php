@@ -8,13 +8,33 @@ use Illuminate\Support\Str;
 class SubmittedFields
 {
     /**
+     * Fields used for matching: the email field is reduced to its local part.
+     *
      * @return array<string, string>
      */
     public static function fromRequest(Request $request): array
     {
+        return static::collect($request, true);
+    }
+
+    /**
+     * Fields used for the log details: full values, including the email domain.
+     *
+     * @return array<string, string>
+     */
+    public static function snapshot(Request $request): array
+    {
+        return static::collect($request, false);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected static function collect(Request $request, bool $reduceEmail): array
+    {
         $result = [];
 
-        static::walk($request->all(), '', $result);
+        static::walk($request->all(), '', $result, $reduceEmail);
 
         return $result;
     }
@@ -23,13 +43,13 @@ class SubmittedFields
      * @param  array<string|int, mixed>  $data
      * @param  array<string, string>  $result
      */
-    protected static function walk(array $data, string $prefix, array &$result): void
+    protected static function walk(array $data, string $prefix, array &$result, bool $reduceEmail): void
     {
         foreach ($data as $key => $value) {
             $path = $prefix === '' ? (string) $key : $prefix.'.'.$key;
 
             if (is_array($value)) {
-                static::walk($value, $path, $result);
+                static::walk($value, $path, $result, $reduceEmail);
 
                 continue;
             }
@@ -46,7 +66,9 @@ class SubmittedFields
                 continue;
             }
 
-            $result[$path] = static::prepareValue((string) $key, $value);
+            $result[$path] = $reduceEmail
+                ? static::prepareValue((string) $key, $value)
+                : $value;
         }
     }
 

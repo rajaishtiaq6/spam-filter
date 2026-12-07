@@ -51,6 +51,12 @@ class SpamBlockLogTable extends TableAbstract
                     ->attributes(['class' => 'spam-filter-clear-logs-button']),
             ])
             ->addAction(
+                Action::make('details')
+                    ->route('spam-filter.logs.show')
+                    ->label(trans('plugins/spam-filter::spam-filter.logs.details'))
+                    ->icon('ti ti-eye')
+            )
+            ->addAction(
                 Action::make('allow')
                     ->route('spam-filter.logs.allow')
                     ->label(trans('plugins/spam-filter::spam-filter.logs.allow'))

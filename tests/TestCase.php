@@ -113,6 +113,7 @@ abstract class TestCase extends BaseTestCase
         foreach ([
             '2026_12_02_000000_create_spam_filter_logs_table.php',
             '2026_12_02_000001_add_dry_run_to_spam_filter_logs_table.php',
+            '2026_12_07_000000_add_payload_to_spam_filter_logs_table.php',
         ] as $file) {
             $migration = require platform_path('plugins/spam-filter/database/migrations/'.$file);
             $migration->up();

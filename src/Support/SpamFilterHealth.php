@@ -30,6 +30,14 @@ class SpamFilterHealth
             ['count' => $wordCount]
         );
 
+        $sourceCount = $this->sourceWordCount();
+        $checks[] = $this->row(
+            'words_source',
+            $sourceCount > 0 ? 'ok' : 'warning',
+            $sourceCount > 0 ? 'words_source_ok' : 'words_source_missing',
+            ['count' => $sourceCount]
+        );
+
         $logsTable = Schema::hasTable('spam_filter_logs');
         $checks[] = $this->row('logs', $logsTable ? 'ok' : 'warning', $logsTable ? 'logs_ok' : 'logs_missing');
 
@@ -40,7 +48,10 @@ class SpamFilterHealth
             $channels === [] ? 'alerts_none' : 'alerts_ok'
         );
 
-        $abuseEnabled = Options::bool('spam_filter_abuseipdb_enabled', false);
+        $abuseEnabled = Options::bool(
+            'spam_filter_abuseipdb_enabled',
+            (bool) config('plugins.spam-filter.general.abuseipdb.enabled', true)
+        );
         $abuseKey = trim((string) setting('spam_filter_abuseipdb_api_key', ''));
 
         if (! $abuseEnabled) {
@@ -51,8 +62,14 @@ class SpamFilterHealth
             $checks[] = $this->row('abuseipdb', 'ok', 'abuseipdb_ok');
         }
 
-        $cloudflareEnabled = Options::bool('spam_filter_cloudflare_enabled', false);
-        $cloudflareTrust = Options::bool('spam_filter_trust_cloudflare_ip', false);
+        $cloudflareEnabled = Options::bool(
+            'spam_filter_cloudflare_enabled',
+            (bool) config('plugins.spam-filter.general.cloudflare.enabled', true)
+        );
+        $cloudflareTrust = Options::bool(
+            'spam_filter_trust_cloudflare_ip',
+            (bool) config('plugins.spam-filter.general.cloudflare.trust_ip_header', false)
+        );
 
         if (! $cloudflareEnabled) {
             $checks[] = $this->row('cloudflare', 'info', 'cloudflare_disabled');
@@ -62,7 +79,10 @@ class SpamFilterHealth
             $checks[] = $this->row('cloudflare', 'ok', 'cloudflare_ok');
         }
 
-        $dnsblEnabled = Options::bool('spam_filter_dnsbl_enabled', false);
+        $dnsblEnabled = Options::bool(
+            'spam_filter_dnsbl_enabled',
+            (bool) config('plugins.spam-filter.general.dnsbl.enabled', true)
+        );
         $checks[] = $dnsblEnabled
             ? $this->row('dnsbl', 'info', 'dnsbl_on')
             : $this->row('dnsbl', 'info', 'dnsbl_off');
@@ -112,6 +132,15 @@ class SpamFilterHealth
             );
 
             return count(SpamWordList::normalize(preg_split('/\R/u', (string) $raw) ?: [], $minLength));
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    protected function sourceWordCount(): int
+    {
+        try {
+            return count(SpamWordList::fromFile());
         } catch (Throwable) {
             return 0;
         }
